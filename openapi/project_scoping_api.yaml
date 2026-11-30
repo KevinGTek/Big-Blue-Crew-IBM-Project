@@ -1,0 +1,220 @@
+openapi: 3.0.3
+info:
+  title: Big Blue Crew — Project Scoping & Workflow Orchestration API
+  version: 1.0.0
+  description: >
+    Custom OpenAPI 3.0.3 specification for IBM watsonx Orchestrate Toolset integration.
+    Enables the Workflow Execution Agent to analyze technical scope via RAG, generate
+    structured sprint tickets, calculate client cost/timeline estimates, and schedule
+    scope review meetings.
+servers:
+  - url: /
+    description: Local MVP Server Base Path (configure your server URL in watsonx Orchestrate Toolset)
+paths:
+  /api/v1/scope/analyze:
+    post:
+      operationId: analyzeTechnicalScope
+      summary: Analyze an unstructured client request against synthetic project architecture docs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - request_text
+              properties:
+                request_text:
+                  type: string
+                  description: Raw client feature request, scope change, or bug report.
+                  example: Add role-based admin permissions and CSV export to the reporting dashboard before next Friday.
+                deadline_days:
+                  type: integer
+                  description: Optional target business days until requested delivery.
+                  example: 5
+      responses:
+        '200':
+          description: Impacted components, RAG citations, risk flags, and estimated hours
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  impacted_modules:
+                    type: array
+                    items:
+                      type: string
+                  total_engineering_hours:
+                    type: number
+                  risk_flags:
+                    type: array
+                    items:
+                      type: string
+                  rag_sources:
+                    type: array
+                    items:
+                      type: string
+
+  /api/v1/tickets:
+    post:
+      operationId: createSprintTickets
+      summary: Generate structured sprint tickets with acceptance criteria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - feature_summary
+              properties:
+                feature_summary:
+                  type: string
+                  description: Scoped feature summary or client request.
+                impacted_modules:
+                  type: array
+                  items:
+                    type: string
+                  description: List of impacted modules from scope analysis.
+                priority:
+                  type: string
+                  enum: [P0, P1, P2, P3]
+                  default: P1
+      responses:
+        '201':
+          description: Created sprint tickets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sprint_label:
+                    type: string
+                  ticket_count:
+                    type: integer
+                  tickets:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        module:
+                          type: string
+                        role:
+                          type: string
+                        hours:
+                          type: number
+                        priority:
+                          type: string
+                        acceptance_criteria:
+                          type: array
+                          items:
+                            type: string
+
+  /api/v1/estimates:
+    post:
+      operationId: generateCostTimelineEstimate
+      summary: Draft a client-ready cost and timeline breakdown based on the agency rate card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - feature_summary
+              properties:
+                feature_summary:
+                  type: string
+                include_contingency:
+                  type: boolean
+                  default: true
+                target_business_days:
+                  type: integer
+                  default: 5
+      responses:
+        '200':
+          description: Itemized cost, hours, and staffing timeline summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  line_items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        role:
+                          type: string
+                        hours:
+                          type: number
+                        rate_usd:
+                          type: number
+                        subtotal_usd:
+                          type: number
+                  subtotal_usd:
+                    type: number
+                  contingency_usd:
+                    type: number
+                  total_usd:
+                    type: number
+                  recommended_staffing:
+                    type: string
+                  delivery_window:
+                    type: string
+
+  /api/v1/reviews/schedule:
+    post:
+      operationId: scheduleScopeReview
+      summary: Schedule a 30-minute scope and timeline review session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - topic
+              properties:
+                topic:
+                  type: string
+                  example: NovaMetrics RBAC & CSV Export Scope Review
+                duration_minutes:
+                  type: integer
+                  default: 30
+                attendees:
+                  type: array
+                  items:
+                    type: string
+                  example: ["Technical PM", "Senior Full-Stack Engineer", "Client Stakeholder"]
+                preferred_window:
+                  type: string
+                  default: Next business day, 10:00 AM - 10:30 AM EST
+      responses:
+        '201':
+          description: Confirmed scope review meeting invitation payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meeting_id:
+                    type: string
+                  title:
+                    type: string
+                  scheduled_slot:
+                    type: string
+                  duration_minutes:
+                    type: integer
+                  attendees:
+                    type: array
+                    items:
+                      type: string
+                  agenda:
+                    type: array
+                    items:
+                      type: string
