@@ -1,0 +1,23 @@
+# IBM Bob IDE Security & Credential Guardrails
+# Prevent IBM Bob from reading, indexing, or exposing secrets in session logs
+
+
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+*.p12
+*.crt
+config/credentials.json
+*credentials*.json
+*apikey*.json
+ibmcloud_api_key*
+.git/
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.DS_Store
